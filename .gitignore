@@ -1,0 +1,22 @@
+# Java
+*.class
+
+# Build
+out/
+build/
+dist/
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# NetBeans
+nbproject/private/
+
+# Database credentials
+db.properties
+
+# Operating system
+.DS_Store
+Thumbs.db
