@@ -1,8 +1,5 @@
 package laundry.model;
 
-/**
- * Induk semua entitas yang disimpan di database dan memiliki kolom id.
- */
 public abstract class BaseEntity {
 
     private static final int ID_BELUM_TERSIMPAN = 0;
@@ -35,8 +32,6 @@ public abstract class BaseEntity {
         }
         return id;
     }
-
-    /** Teks yang tampil di komponen GUI, misalnya JComboBox. */
     @Override
     public abstract String toString();
 
