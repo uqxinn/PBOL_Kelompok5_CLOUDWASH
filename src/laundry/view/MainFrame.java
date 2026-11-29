@@ -327,10 +327,7 @@ public class MainFrame extends JFrame {
         new LoginFrame().setVisible(true);
     }
 
-    /**
-     * Menambah sedikit ruang pada label yang lebarnya pas dengan teks, karena
-     * di Windows (antialiasing/display scaling) huruf terakhir bisa terpotong.
-     */
+
     private static JLabel beriRuangTeks(JLabel label) {
         label.setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
         return label;
