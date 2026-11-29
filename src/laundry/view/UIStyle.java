@@ -31,11 +31,6 @@ import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.JTableHeader;
 
-/**
- * Gaya tampilan CloudWash dengan konsep soft aesthetic (warna pastel).
- * Semua komponen view sebaiknya dibuat melalui factory method di kelas ini
- * agar tampilan seluruh aplikasi konsisten.
- */
 public final class UIStyle {
 
     // ===== Warna utama =====
