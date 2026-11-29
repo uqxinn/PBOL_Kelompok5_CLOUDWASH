@@ -1,0 +1,6 @@
+# CLOUDWASH Database Configuration
+
+db.driver=org.mariadb.jdbc.Driver
+db.url=jdbc:mariadb://localhost:3306/db_laundry_pbol
+db.username=cloudwash
+db.password=GANTI_DENGAN_PASSWORD_LOKAL
