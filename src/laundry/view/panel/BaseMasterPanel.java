@@ -9,6 +9,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
@@ -48,20 +49,35 @@ public abstract class BaseMasterPanel extends JPanel {
             }
         };
         tabel = new JTable(modelTabel);
+        tabel.setRowSelectionAllowed(true);
+        tabel.setColumnSelectionAllowed(false);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         pengurut = new TableRowSorter<>(modelTabel);
         tabel.setRowSorter(pengurut);
+
+        add(buatBagianAtas(judul, deskripsi), BorderLayout.NORTH);
+        add(buatBagianTabel(), BorderLayout.CENTER);
+
+        // Pasang setelah styling tabel agar status aksi mengikuti seleksi final.
         tabel.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 aturStatusTombol();
             }
         });
 
-        add(buatBagianAtas(judul, deskripsi), BorderLayout.NORTH);
-        add(buatBagianTabel(), BorderLayout.CENTER);
-
         btnTambah.addActionListener(event -> saatTambah());
-        btnUbah.addActionListener(event -> saatUbah(barisTerpilih()));
-        btnHapus.addActionListener(event -> saatHapus(barisTerpilih()));
+        btnUbah.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) {
+                saatUbah(indeks);
+            }
+        });
+        btnHapus.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) {
+                saatHapus(indeks);
+            }
+        });
         btnUbah.setEnabled(false);
         btnHapus.setEnabled(false);
         txtCari.setToolTipText("Cari pada semua kolom");
@@ -102,6 +118,9 @@ public abstract class BaseMasterPanel extends JPanel {
     }
 
     protected final int barisTerpilih() {
+        if (tabel.getSelectedRowCount() != 1) {
+            return -1;
+        }
         int indeksView = tabel.getSelectedRow();
         return indeksView < 0 ? -1 : tabel.convertRowIndexToModel(indeksView);
     }
@@ -153,7 +172,7 @@ public abstract class BaseMasterPanel extends JPanel {
     }
 
     private void aturStatusTombol() {
-        boolean adaPilihan = tabel.getSelectedRow() >= 0;
+        boolean adaPilihan = tabel.getSelectedRowCount() == 1;
         btnUbah.setEnabled(adaPilihan);
         btnHapus.setEnabled(adaPilihan);
     }
