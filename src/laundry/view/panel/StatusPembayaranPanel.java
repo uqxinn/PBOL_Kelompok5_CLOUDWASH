@@ -3,6 +3,8 @@ package laundry.view.panel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.util.ArrayList;
@@ -12,7 +14,9 @@ import java.util.Map;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
@@ -67,6 +71,7 @@ public class StatusPembayaranPanel extends JPanel {
         tabel.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) perbaruiAksi();
         });
+        pasangPopupStatus();
         pencarian.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent event) { terapkanFilter(); }
             @Override public void removeUpdate(DocumentEvent event) { terapkanFilter(); }
@@ -143,6 +148,7 @@ public class StatusPembayaranPanel extends JPanel {
         boolean adaPilihan = baris >= 0;
         if (!adaPilihan) {
             info.setText("Pilih pesanan untuk melihat aksi yang tersedia.");
+            ubahStatus.setText("Proses ke status berikutnya");
             ubahStatus.setEnabled(false); bayar.setEnabled(false); ambil.setEnabled(false); batalkan.setEnabled(false);
             return;
         }
@@ -150,10 +156,52 @@ public class StatusPembayaranPanel extends JPanel {
         String statusBayar = String.valueOf(model.getValueAt(baris, KOLOM_STATUS_BAYAR));
         boolean lunas = "LUNAS".equals(statusBayar);
         info.setText("Status: " + status + " | Pembayaran: " + statusBayar);
+        ubahStatus.setText(StatusPesanan.DIPROSES.name().equals(status)
+                ? "Tandai Selesai" : "Proses Pesanan");
         ubahStatus.setEnabled(StatusPesanan.DITERIMA.name().equals(status) || StatusPesanan.DIPROSES.name().equals(status));
         bayar.setEnabled(!lunas && !StatusPesanan.BATAL.name().equals(status));
         ambil.setEnabled(StatusPesanan.SELESAI.name().equals(status) && lunas);
         batalkan.setEnabled(StatusPesanan.DITERIMA.name().equals(status) && !lunas);
+    }
+
+    private void pasangPopupStatus() {
+        tabel.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent event) { tampilkanPopup(event); }
+            @Override public void mouseReleased(MouseEvent event) { tampilkanPopup(event); }
+
+            private void tampilkanPopup(MouseEvent event) {
+                if (!event.isPopupTrigger()) return;
+                int barisView = tabel.rowAtPoint(event.getPoint());
+                if (barisView < 0) return;
+                tabel.setRowSelectionInterval(barisView, barisView);
+                perbaruiAksi();
+                String statusTerpilih = String.valueOf(model.getValueAt(barisView, KOLOM_STATUS));
+                JPopupMenu menu = new JPopupMenu();
+                JMenuItem proses = itemMenu("Proses Pesanan", () -> ubahStatus.doClick());
+                proses.setEnabled(StatusPesanan.DITERIMA.name().equals(statusTerpilih));
+                JMenuItem selesai = itemMenu("Tandai Selesai", () -> ubahStatus.doClick());
+                selesai.setEnabled(StatusPesanan.DIPROSES.name().equals(statusTerpilih));
+                menu.add(proses);
+                menu.add(selesai);
+                menu.addSeparator();
+                tambahAksi(menu, "Bayar Lunas", bayar);
+                tambahAksi(menu, "Ambil Pesanan", ambil);
+                tambahAksi(menu, "Batalkan Pesanan", batalkan);
+                menu.show(tabel, event.getX(), event.getY());
+            }
+        });
+    }
+
+    private static JMenuItem itemMenu(String teks, Runnable aksi) {
+        JMenuItem item = new JMenuItem(teks);
+        item.addActionListener(event -> aksi.run());
+        return item;
+    }
+
+    private static void tambahAksi(JPopupMenu menu, String teks, javax.swing.JButton tombol) {
+        JMenuItem item = itemMenu(teks, tombol::doClick);
+        item.setEnabled(tombol.isEnabled());
+        menu.add(item);
     }
 
     private void jalankan(String pesanSukses, AksiStatus aksi) {

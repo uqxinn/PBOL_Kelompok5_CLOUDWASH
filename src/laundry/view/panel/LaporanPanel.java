@@ -3,6 +3,10 @@ package laundry.view.panel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.Toolkit;
+import java.awt.datatransfer.StringSelection;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -17,7 +21,9 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JSpinner;
 import javax.swing.JTabbedPane;
 import javax.swing.JTable;
@@ -80,6 +86,10 @@ public class LaporanPanel extends JPanel {
         tab.addTab("Omzet Harian", buatTabOmzet());
         isi.add(tab, BorderLayout.CENTER);
         add(isi, BorderLayout.CENTER);
+
+        pasangMenuTabel(tabelRiwayat, "Riwayat Pesanan");
+        pasangMenuTabel(tabelBelumDiambil, "Pesanan Belum Diambil");
+        pasangMenuTabel(tabelOmzet, "Omzet Harian");
 
         muatKategori();
         cariRiwayat();
@@ -220,6 +230,45 @@ public class LaporanPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Laporan berhasil diekspor ke:\n" + tujuan.getAbsolutePath(), namaLaporan, JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException exception) {
             JOptionPane.showMessageDialog(this, "Ekspor gagal: " + exception.getMessage(), namaLaporan, JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void pasangMenuTabel(JTable tabel, String namaLaporan) {
+        tabel.addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent event) { tampilkanMenu(event); }
+            @Override public void mouseReleased(MouseEvent event) { tampilkanMenu(event); }
+
+            private void tampilkanMenu(MouseEvent event) {
+                if (!event.isPopupTrigger()) return;
+                int baris = tabel.rowAtPoint(event.getPoint());
+                if (baris < 0) return;
+                tabel.setRowSelectionInterval(baris, baris);
+                JPopupMenu menu = new JPopupMenu();
+                JMenuItem salin = new JMenuItem("Salin Info Baris");
+                salin.addActionListener(aksi -> salinBaris(tabel));
+                JMenuItem ekspor = new JMenuItem("Ekspor CSV");
+                ekspor.addActionListener(aksi -> ekspor(namaLaporan, tabel));
+                menu.add(salin);
+                menu.add(ekspor);
+                menu.show(tabel, event.getX(), event.getY());
+            }
+        });
+    }
+
+    private void salinBaris(JTable tabel) {
+        int baris = tabel.getSelectedRow();
+        if (baris < 0) return;
+        StringBuilder teks = new StringBuilder();
+        for (int kolom = 0; kolom < tabel.getColumnCount(); kolom++) {
+            if (kolom > 0) teks.append(" | ");
+            teks.append(tabel.getColumnName(kolom)).append(": ")
+                    .append(tabel.getValueAt(baris, kolom));
+        }
+        try {
+            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(teks.toString()), null);
+            JOptionPane.showMessageDialog(this, "Informasi baris berhasil disalin.", "Laporan", JOptionPane.INFORMATION_MESSAGE);
+        } catch (Exception exception) {
+            JOptionPane.showMessageDialog(this, "Tidak dapat menyalin baris: " + exception.getMessage(), "Laporan", JOptionPane.ERROR_MESSAGE);
         }
     }
 
