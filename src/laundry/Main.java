@@ -6,14 +6,33 @@ import javax.swing.SwingUtilities;
 
 import laundry.config.DatabaseConnection;
 import laundry.dao.UserDao;
+import laundry.dao.PelangganDao;
+import laundry.dao.LayananDao;
+import laundry.dao.KategoriLayananDao;
+import laundry.dao.ParfumDao;
+import laundry.dao.PesananDao;
+import laundry.dao.StatusDao;
+import laundry.dao.LaporanDao;
 import laundry.exception.ValidasiException;
 import laundry.model.User;
 import laundry.service.AuthService;
+import laundry.service.PelangganService;
+import laundry.service.LayananService;
+import laundry.service.KategoriLayananService;
+import laundry.service.ParfumService;
+import laundry.service.PesananService;
+import laundry.service.StatusService;
+import laundry.service.LaporanService;
 import laundry.view.LoginFrame;
 import laundry.view.MainFrame;
 import laundry.view.panel.DashboardPanel;
 import laundry.view.panel.KategoriLayananPanel;
 import laundry.view.panel.ParfumPanel;
+import laundry.view.panel.PelangganPanel;
+import laundry.view.panel.LayananPanel;
+import laundry.view.panel.PesananPanel;
+import laundry.view.panel.StatusPembayaranPanel;
+import laundry.view.panel.LaporanPanel;
 
 public final class Main {
 
@@ -42,7 +61,7 @@ public final class Main {
     private static void bukaJendelaUtama(User user) {
         MainFrame mainFrame =
                 new MainFrame(user.getNama(), String.valueOf(user.getRole()));
-        pasangSemuaHalaman(mainFrame);
+        pasangSemuaHalaman(mainFrame, user.getId());
         mainFrame.setAksiKeluar(() -> {
             mainFrame.dispose();
             tampilkanLogin();
@@ -50,10 +69,36 @@ public final class Main {
         mainFrame.setVisible(true);
     }
 
-    private static void pasangSemuaHalaman(MainFrame mainFrame) {
+    private static void pasangSemuaHalaman(MainFrame mainFrame, int currentUserId) {
+        PelangganDao pelangganDao = new PelangganDao(DatabaseConnection.getConnection());
+        LayananDao layananDao = new LayananDao(DatabaseConnection.getConnection());
+        PesananDao pesananDao = new PesananDao(DatabaseConnection.getConnection());
+        PelangganService pelangganService = new PelangganService(pelangganDao);
+        LayananService layananService = new LayananService(layananDao);
+        ParfumService parfumService = new ParfumService(
+                new ParfumDao(DatabaseConnection.getConnection()));
         mainFrame.pasangHalaman(MainFrame.Halaman.DASHBOARD, new DashboardPanel());
         mainFrame.pasangHalaman(
                 MainFrame.Halaman.KATEGORI_LAYANAN, new KategoriLayananPanel());
         mainFrame.pasangHalaman(MainFrame.Halaman.PARFUM, new ParfumPanel());
+        mainFrame.pasangHalaman(MainFrame.Halaman.PELANGGAN,
+                new PelangganPanel(pelangganService, mainFrame.getRole()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.LAYANAN,
+                new LayananPanel(layananService,
+                        new KategoriLayananService(new KategoriLayananDao(
+                                DatabaseConnection.getConnection()))));
+        mainFrame.pasangHalaman(MainFrame.Halaman.PESANAN,
+                new PesananPanel(new PesananService(pesananDao, pelangganDao, layananDao),
+                        pelangganService, parfumService, layananService, currentUserId,
+                        mainFrame.getNamaPengguna()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.STATUS_PEMBAYARAN,
+                new StatusPembayaranPanel(new StatusService(
+                        new StatusDao(DatabaseConnection.getConnection())),
+                        new LaporanService(new LaporanDao())));
+        LaporanService laporanService = new LaporanService(new LaporanDao());
+        KategoriLayananService kategoriService = new KategoriLayananService(
+                new KategoriLayananDao(DatabaseConnection.getConnection()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.LAPORAN,
+                new LaporanPanel(laporanService, kategoriService));
     }
 }

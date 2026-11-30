@@ -87,7 +87,7 @@ public class LayananDao implements CrudDao<Layanan> {
 
     private List<Layanan> cariDenganFilter(String kataKunci, Integer kategoriId)
             throws SQLException {
-        String sql = "SELECT " + SELECT_COLUMNS + " FROM layanan WHERE nama ILIKE ?"
+        String sql = "SELECT " + SELECT_COLUMNS + " FROM layanan WHERE LOWER(nama) LIKE LOWER(?)"
                 + (kategoriId == null ? "" : " AND kategori_id = ?") + " ORDER BY nama";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, "%" + kataKunci + "%");
@@ -125,11 +125,11 @@ public class LayananDao implements CrudDao<Layanan> {
 
     private void lemparKesalahan(SQLException exception)
             throws SQLException, ValidasiException {
-        if ("23503".equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataMasihDipakai(exception)) {
             throw new ValidasiException(
                     "Data sudah dipakai di transaksi, tidak bisa dihapus", exception);
         }
-        if ("23505".equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataGanda(exception)) {
             throw new ValidasiException("Nama layanan sudah terdaftar", exception);
         }
         throw exception;

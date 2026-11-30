@@ -43,7 +43,12 @@ public class MainFrame extends JFrame {
         //                 judul               ADMIN  PETUGAS
         DASHBOARD("Dashboard", true, true),
         KATEGORI_LAYANAN("Kategori Layanan", true, false),
-        PARFUM("Parfum", true, false);
+        PARFUM("Parfum", true, false),
+        PELANGGAN("Pelanggan", true, true),
+        LAYANAN("Layanan", true, false),
+        PESANAN("Pesanan", true, true),
+        STATUS_PEMBAYARAN("Status & Pembayaran", true, true),
+        LAPORAN("Laporan", true, true);
 
         private final String judul;
         private final boolean bolehAdmin;
@@ -306,6 +311,16 @@ public class MainFrame extends JFrame {
                 return "Menunggu model, DAO, dan service kategori layanan dari backend.";
             case PARFUM:
                 return "Menunggu model, DAO, dan service parfum dari backend.";
+            case PELANGGAN:
+                return "Kelola data pelanggan.";
+            case LAYANAN:
+                return "Kelola layanan laundry.";
+            case PESANAN:
+                return "Buat transaksi pesanan laundry.";
+            case STATUS_PEMBAYARAN:
+                return "Pantau status dan pembayaran pesanan.";
+            case LAPORAN:
+                return "Lihat riwayat, pesanan belum diambil, dan omzet.";
             default:
                 return "";
         }

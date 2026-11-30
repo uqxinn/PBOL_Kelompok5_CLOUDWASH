@@ -76,7 +76,7 @@ public class PelangganDao implements CrudDao<Pelanggan> {
     @Override
     public List<Pelanggan> cari(String kataKunci) throws SQLException {
         String sql = "SELECT " + SELECT_COLUMNS
-                + " FROM pelanggan WHERE nama ILIKE ? OR no_hp ILIKE ? ORDER BY nama";
+                + " FROM pelanggan WHERE LOWER(nama) LIKE LOWER(?) OR LOWER(no_hp) LIKE LOWER(?) ORDER BY nama";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             String pola = "%" + kataKunci + "%";
             statement.setString(1, pola);
@@ -111,11 +111,11 @@ public class PelangganDao implements CrudDao<Pelanggan> {
 
     private void lemparKesalahan(SQLException exception)
             throws SQLException, ValidasiException {
-        if ("23503".equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataMasihDipakai(exception)) {
             throw new ValidasiException(
                     "Data sudah dipakai di transaksi, tidak bisa dihapus", exception);
         }
-        if ("23505".equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataGanda(exception)) {
             throw new ValidasiException("Nomor HP sudah terdaftar", exception);
         }
         throw exception;
