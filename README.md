@@ -89,3 +89,7 @@ Alur yang dituju: View -> Service -> DAO -> Database.
 | A3 | Indah Ayu Gemilang |251402087| Backend, Quality Assurance |
 | A4 | Jihan Fadhillah |251402098| Frontend, UI/UX |
 | A5 | Keizya Azalea Azka |251402131| Frontend |
+
+
+## Task Board Kelompok
+Link Task Board (Trello Public): https://trello.com/b/FsFE7juG/cloudwash-kelompok-5
