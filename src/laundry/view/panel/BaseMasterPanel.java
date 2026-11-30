@@ -117,6 +117,12 @@ public abstract class BaseMasterPanel extends JPanel {
         return txtCari;
     }
 
+    /** Mengatur ketersediaan aksi hapus untuk role yang sedang login. */
+    protected final void aturAksiHapusDiaktifkan(boolean diaktifkan) {
+        btnHapus.setVisible(diaktifkan);
+        btnHapus.setEnabled(diaktifkan && tabel.getSelectedRowCount() == 1);
+    }
+
     protected final int barisTerpilih() {
         if (tabel.getSelectedRowCount() != 1) {
             return -1;
