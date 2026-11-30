@@ -45,7 +45,8 @@ public class MainFrame extends JFrame {
         KATEGORI_LAYANAN("Kategori Layanan", true, false),
         PARFUM("Parfum", true, false),
         PELANGGAN("Pelanggan", true, true),
-        LAYANAN("Layanan", true, false);
+        LAYANAN("Layanan", true, false),
+        PESANAN("Pesanan", true, true);
 
         private final String judul;
         private final boolean bolehAdmin;
@@ -312,6 +313,8 @@ public class MainFrame extends JFrame {
                 return "Kelola data pelanggan.";
             case LAYANAN:
                 return "Kelola layanan laundry.";
+            case PESANAN:
+                return "Buat transaksi pesanan laundry.";
             default:
                 return "";
         }
