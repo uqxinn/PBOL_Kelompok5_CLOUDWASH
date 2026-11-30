@@ -11,6 +11,8 @@ import laundry.dao.LayananDao;
 import laundry.dao.KategoriLayananDao;
 import laundry.dao.ParfumDao;
 import laundry.dao.PesananDao;
+import laundry.dao.StatusDao;
+import laundry.dao.LaporanDao;
 import laundry.exception.ValidasiException;
 import laundry.model.User;
 import laundry.service.AuthService;
@@ -19,6 +21,8 @@ import laundry.service.LayananService;
 import laundry.service.KategoriLayananService;
 import laundry.service.ParfumService;
 import laundry.service.PesananService;
+import laundry.service.StatusService;
+import laundry.service.LaporanService;
 import laundry.view.LoginFrame;
 import laundry.view.MainFrame;
 import laundry.view.panel.DashboardPanel;
@@ -27,6 +31,7 @@ import laundry.view.panel.ParfumPanel;
 import laundry.view.panel.PelangganPanel;
 import laundry.view.panel.LayananPanel;
 import laundry.view.panel.PesananPanel;
+import laundry.view.panel.StatusPembayaranPanel;
 
 public final class Main {
 
@@ -85,5 +90,9 @@ public final class Main {
                 new PesananPanel(new PesananService(pesananDao, pelangganDao, layananDao),
                         pelangganService, parfumService, layananService, currentUserId,
                         mainFrame.getNamaPengguna()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.STATUS_PEMBAYARAN,
+                new StatusPembayaranPanel(new StatusService(
+                        new StatusDao(DatabaseConnection.getConnection())),
+                        new LaporanService(new LaporanDao())));
     }
 }
