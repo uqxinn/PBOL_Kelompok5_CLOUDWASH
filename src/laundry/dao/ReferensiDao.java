@@ -13,9 +13,6 @@ import laundry.model.DataReferensi;
 
 public abstract class ReferensiDao<T extends DataReferensi> implements CrudDao<T> {
 
-    // SQLState PostgreSQL: 23505 = unique_violation, 23503 = foreign_key_violation.
-    private static final String KODE_DATA_GANDA = "23505";
-    private static final String KODE_DATA_MASIH_DIPAKAI = "23503";
 
     private final Connection connection;
     private final String namaTabel;
@@ -81,7 +78,7 @@ public abstract class ReferensiDao<T extends DataReferensi> implements CrudDao<T
 
     @Override
     public List<T> cari(String kataKunci) throws SQLException {
-        String sql = buatSelect() + " WHERE nama ILIKE ? ORDER BY nama";
+        String sql = buatSelect() + " WHERE LOWER(nama) LIKE LOWER(?) ORDER BY nama";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, "%" + kataKunci + "%");
             try (ResultSet hasil = statement.executeQuery()) {
@@ -128,10 +125,10 @@ public abstract class ReferensiDao<T extends DataReferensi> implements CrudDao<T
 
     private void lemparKesalahan(SQLException exception)
             throws SQLException, ValidasiException {
-        if (KODE_DATA_GANDA.equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataGanda(exception)) {
             throw new ValidasiException("Nama sudah terdaftar.", exception);
         }
-        if (KODE_DATA_MASIH_DIPAKAI.equals(exception.getSQLState())) {
+        if (SqlErrorUtil.isDataMasihDipakai(exception)) {
             throw new ValidasiException(
                     "Data sedang dipakai, tidak bisa dihapus.", exception);
         }

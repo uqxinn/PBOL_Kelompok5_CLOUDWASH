@@ -19,6 +19,15 @@ import java.util.Map;
 
 public class LaporanDao {
 
+    // STRING_AGG hanya ada di PostgreSQL, MySQL memakai GROUP_CONCAT.
+    private static String ekspresiGabungLayanan() throws SQLException {
+        String database = DatabaseConnection.getConnection()
+                .getMetaData().getDatabaseProductName();
+        return "MySQL".equalsIgnoreCase(database)
+                ? "GROUP_CONCAT(DISTINCT l.nama SEPARATOR ', ')"
+                : "STRING_AGG(DISTINCT l.nama, ', ')";
+    }
+
     // Mengambil riwayat pesanan dengan filter tanggal,
     // status, dan kategori layanan.
     public List<Map<String, Object>> ambilRiwayatPesanan(
@@ -44,9 +53,7 @@ public class LaporanDao {
                 pl.nama AS nama_pelanggan,
                 u.nama AS nama_petugas,
                 (
-                    SELECT STRING_AGG(
-                        DISTINCT l.nama, ', '
-                    )
+                    SELECT %s
                     FROM detail_pesanan dp
                     JOIN layanan l ON l.id = dp.layanan_id
                     WHERE dp.pesanan_id = p.id
@@ -55,7 +62,7 @@ public class LaporanDao {
             JOIN pelanggan pl ON pl.id = p.pelanggan_id
             JOIN users u ON u.id = p.user_id
             WHERE 1 = 1
-            """);
+            """.formatted(ekspresiGabungLayanan()));
 
         if (tanggalMulai != null) {
             sql.append(" AND p.tgl_masuk >= ?");
