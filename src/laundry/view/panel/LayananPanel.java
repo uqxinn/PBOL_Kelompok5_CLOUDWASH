@@ -8,7 +8,9 @@ import java.util.List;
 
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
@@ -35,12 +37,30 @@ public class LayananPanel extends BaseMasterPanel {
     public LayananPanel(LayananService service, KategoriLayananService kategoriService) {
         super("Layanan", "Kelola layanan, harga, satuan, dan durasi.", KOLOM);
         this.service = service; this.kategoriService = kategoriService;
+        pasangPopupLayanan();
         getFieldPencarian().getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { cari(); }
             public void removeUpdate(DocumentEvent e) { cari(); }
             public void changedUpdate(DocumentEvent e) { cari(); }
         });
         segarkan();
+    }
+
+    private void pasangPopupLayanan() {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem ubah = new JMenuItem("Ubah Data");
+        JMenuItem hapus = new JMenuItem("Hapus Data");
+        ubah.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) saatUbah(indeks);
+        });
+        hapus.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) saatHapus(indeks);
+        });
+        menu.add(ubah);
+        menu.add(hapus);
+        pasangMenuKonteks(menu);
     }
 
     @Override protected void saatTambah() { simpan(null); }

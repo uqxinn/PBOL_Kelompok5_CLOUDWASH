@@ -2,10 +2,13 @@ package laundry.view.panel;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -121,6 +124,22 @@ public abstract class BaseMasterPanel extends JPanel {
     protected final void aturAksiHapusDiaktifkan(boolean diaktifkan) {
         btnHapus.setVisible(diaktifkan);
         btnHapus.setEnabled(diaktifkan && tabel.getSelectedRowCount() == 1);
+    }
+
+    /** Memilih baris di bawah pointer lalu menampilkan menu konteks pada klik kanan. */
+    protected final void pasangMenuKonteks(JPopupMenu menu) {
+        getTabel().addMouseListener(new MouseAdapter() {
+            @Override public void mousePressed(MouseEvent event) { tampilkanJikaPemicu(event); }
+            @Override public void mouseReleased(MouseEvent event) { tampilkanJikaPemicu(event); }
+
+            private void tampilkanJikaPemicu(MouseEvent event) {
+                if (!event.isPopupTrigger()) return;
+                int barisView = getTabel().rowAtPoint(event.getPoint());
+                if (barisView < 0) return;
+                getTabel().setRowSelectionInterval(barisView, barisView);
+                menu.show(getTabel(), event.getX(), event.getY());
+            }
+        });
     }
 
     protected final int barisTerpilih() {

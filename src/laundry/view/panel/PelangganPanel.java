@@ -7,6 +7,8 @@ import java.util.List;
 import javax.swing.JCheckBox;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.JMenuItem;
 import javax.swing.JTextField;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -32,12 +34,31 @@ public class PelangganPanel extends BaseMasterPanel {
         if (!admin) {
             aturAksiHapusDiaktifkan(false);
         }
+        pasangPopupPelanggan();
         getFieldPencarian().getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { cari(); }
             public void removeUpdate(DocumentEvent e) { cari(); }
             public void changedUpdate(DocumentEvent e) { cari(); }
         });
         segarkan();
+    }
+
+    private void pasangPopupPelanggan() {
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem ubah = new JMenuItem("Ubah Data");
+        JMenuItem hapus = new JMenuItem("Hapus Data");
+        hapus.setEnabled(admin);
+        ubah.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) saatUbah(indeks);
+        });
+        hapus.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (admin && indeks >= 0) saatHapus(indeks);
+        });
+        menu.add(ubah);
+        menu.add(hapus);
+        pasangMenuKonteks(menu);
     }
 
     @Override protected void saatTambah() { simpan(null); }
