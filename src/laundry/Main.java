@@ -6,14 +6,22 @@ import javax.swing.SwingUtilities;
 
 import laundry.config.DatabaseConnection;
 import laundry.dao.UserDao;
+import laundry.dao.PelangganDao;
+import laundry.dao.LayananDao;
+import laundry.dao.KategoriLayananDao;
 import laundry.exception.ValidasiException;
 import laundry.model.User;
 import laundry.service.AuthService;
+import laundry.service.PelangganService;
+import laundry.service.LayananService;
+import laundry.service.KategoriLayananService;
 import laundry.view.LoginFrame;
 import laundry.view.MainFrame;
 import laundry.view.panel.DashboardPanel;
 import laundry.view.panel.KategoriLayananPanel;
 import laundry.view.panel.ParfumPanel;
+import laundry.view.panel.PelangganPanel;
+import laundry.view.panel.LayananPanel;
 
 public final class Main {
 
@@ -55,5 +63,13 @@ public final class Main {
         mainFrame.pasangHalaman(
                 MainFrame.Halaman.KATEGORI_LAYANAN, new KategoriLayananPanel());
         mainFrame.pasangHalaman(MainFrame.Halaman.PARFUM, new ParfumPanel());
+        mainFrame.pasangHalaman(MainFrame.Halaman.PELANGGAN,
+                new PelangganPanel(new PelangganService(
+                        new PelangganDao(DatabaseConnection.getConnection())), mainFrame.getRole()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.LAYANAN,
+                new LayananPanel(new LayananService(
+                        new LayananDao(DatabaseConnection.getConnection())),
+                        new KategoriLayananService(new KategoriLayananDao(
+                                DatabaseConnection.getConnection()))));
     }
 }
