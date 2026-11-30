@@ -32,6 +32,7 @@ import laundry.view.panel.PelangganPanel;
 import laundry.view.panel.LayananPanel;
 import laundry.view.panel.PesananPanel;
 import laundry.view.panel.StatusPembayaranPanel;
+import laundry.view.panel.LaporanPanel;
 
 public final class Main {
 
@@ -94,5 +95,10 @@ public final class Main {
                 new StatusPembayaranPanel(new StatusService(
                         new StatusDao(DatabaseConnection.getConnection())),
                         new LaporanService(new LaporanDao())));
+        LaporanService laporanService = new LaporanService(new LaporanDao());
+        KategoriLayananService kategoriService = new KategoriLayananService(
+                new KategoriLayananDao(DatabaseConnection.getConnection()));
+        mainFrame.pasangHalaman(MainFrame.Halaman.LAPORAN,
+                new LaporanPanel(laporanService, kategoriService));
     }
 }

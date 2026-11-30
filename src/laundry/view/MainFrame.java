@@ -47,7 +47,8 @@ public class MainFrame extends JFrame {
         PELANGGAN("Pelanggan", true, true),
         LAYANAN("Layanan", true, false),
         PESANAN("Pesanan", true, true),
-        STATUS_PEMBAYARAN("Status & Pembayaran", true, true);
+        STATUS_PEMBAYARAN("Status & Pembayaran", true, true),
+        LAPORAN("Laporan", true, true);
 
         private final String judul;
         private final boolean bolehAdmin;
@@ -318,6 +319,8 @@ public class MainFrame extends JFrame {
                 return "Buat transaksi pesanan laundry.";
             case STATUS_PEMBAYARAN:
                 return "Pantau status dan pembayaran pesanan.";
+            case LAPORAN:
+                return "Lihat riwayat, pesanan belum diambil, dan omzet.";
             default:
                 return "";
         }
