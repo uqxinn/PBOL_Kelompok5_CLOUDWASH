@@ -1,20 +1,22 @@
 
 -- =====================================================
 -- CLOUDWASH - SEED DATA
--- DBMS: MariaDB 13.0.2
+-- DBMS: PostgreSQL 14 atau lebih baru
+-- Jalankan satu kali pada database kosong setelah schema.sql:
+--   psql -U cloudwash -d db_laundry_pbol -f database/seed.sql
 -- =====================================================
 
-USE db_laundry_pbol;
-
-START TRANSACTION;
+BEGIN;
 
 -- 1. USERS
--- Password contoh menggunakan SHA-256.
--- Java harus menggunakan algoritma hash yang sama
+-- Password contoh disimpan sebagai SHA-256 hex huruf kecil.
+-- Java (laundry.util.PasswordHasher) memakai algoritma yang sama
 -- saat melakukan verifikasi password.
 INSERT INTO users (id, username, password, nama, role) VALUES
-(1, 'admin', SHA2('Admin123!', 256), 'Administrator CLOUDWASH', 'ADMIN'),
-(2, 'petugas', SHA2('Petugas123!', 256), 'Petugas CLOUDWASH', 'PETUGAS');
+(1, 'admin', encode(sha256(convert_to('Admin123!', 'UTF8')), 'hex'),
+    'Administrator CLOUDWASH', 'ADMIN'),
+(2, 'petugas', encode(sha256(convert_to('Petugas123!', 'UTF8')), 'hex'),
+    'Petugas CLOUDWASH', 'PETUGAS');
 
 -- 2. KATEGORI LAYANAN
 INSERT INTO kategori_layanan (id, nama, keterangan) VALUES
@@ -68,6 +70,15 @@ INSERT INTO layanan
 (8, 9, 'Cuci Boneka', 'PCS', 20000, 3),
 (9, 10, 'Cuci Karpet', 'PCS', 50000, 4),
 (10, 4, 'Dry Cleaning Jas', 'PCS', 40000, 4);
+
+-- 6. SINKRONKAN SEQUENCE ID
+-- ID di atas diisi manual, jadi sequence IDENTITY harus dimajukan
+-- agar INSERT berikutnya dari aplikasi tidak bentrok dengan ID 1.
+SELECT setval(pg_get_serial_sequence('users', 'id'), MAX(id)) FROM users;
+SELECT setval(pg_get_serial_sequence('kategori_layanan', 'id'), MAX(id)) FROM kategori_layanan;
+SELECT setval(pg_get_serial_sequence('parfum', 'id'), MAX(id)) FROM parfum;
+SELECT setval(pg_get_serial_sequence('pelanggan', 'id'), MAX(id)) FROM pelanggan;
+SELECT setval(pg_get_serial_sequence('layanan', 'id'), MAX(id)) FROM layanan;
 
 COMMIT;
 

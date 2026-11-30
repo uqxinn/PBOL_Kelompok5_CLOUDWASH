@@ -20,7 +20,7 @@ public class DashboardDao {
         String sql = """
             SELECT COUNT(*)
             FROM pesanan
-            WHERE DATE(tgl_masuk) = ?
+            WHERE tgl_masuk = ?
             AND status <> 'BATAL'
             """;
 
@@ -81,7 +81,7 @@ public class DashboardDao {
             SELECT COALESCE(SUM(total), 0)
             FROM pesanan
             WHERE status_bayar = 'LUNAS'
-            AND DATE(tgl_bayar) = ?
+            AND tgl_bayar = ?
             """;
 
         try (PreparedStatement ps =

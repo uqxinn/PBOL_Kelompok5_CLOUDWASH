@@ -44,8 +44,8 @@ public class LaporanDao {
                 pl.nama AS nama_pelanggan,
                 u.nama AS nama_petugas,
                 (
-                    SELECT GROUP_CONCAT(
-                        DISTINCT l.nama SEPARATOR ', '
+                    SELECT STRING_AGG(
+                        DISTINCT l.nama, ', '
                     )
                     FROM detail_pesanan dp
                     JOIN layanan l ON l.id = dp.layanan_id
