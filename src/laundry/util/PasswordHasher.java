@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Locale;
 
-/** Hash SHA-256 hex, sama dengan fungsi MariaDB SHA2(teks, 256). */
+/** Hash SHA-256 hex, sama dengan PostgreSQL encode(sha256(convert_to(teks, 'UTF8')), 'hex'). */
 public final class PasswordHasher {
 
     private static final String ALGORITMA = "SHA-256";

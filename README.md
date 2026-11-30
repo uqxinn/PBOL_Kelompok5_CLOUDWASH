@@ -18,21 +18,27 @@ CLOUDWASH adalah aplikasi desktop sistem manajemen laundry berbasis Java Swing d
 
 - JDK 17 atau lebih baru
 - IntelliJ IDEA
-- MariaDB
-- Driver JDBC di folder `lib/`
+- PostgreSQL 14 atau lebih baru
+- Driver JDBC PostgreSQL `lib/postgresql-42.7.14.jar`
 
 ## Menyiapkan database
 
-1. Buat database dan user memakai akun admin MariaDB. Ganti passwordnya.
+1. Masuk sebagai superuser PostgreSQL (misalnya `psql -U postgres`), lalu buat
+   user dan database. Ganti passwordnya.
 
 ```sql
-CREATE DATABASE db_laundry_pbol;
-CREATE USER 'cloudwash'@'localhost' IDENTIFIED BY 'passwordLokalmu';
-GRANT ALL PRIVILEGES ON db_laundry_pbol.* TO 'cloudwash'@'localhost';
+CREATE USER cloudwash WITH PASSWORD 'passwordLokalmu';
+CREATE DATABASE db_laundry_pbol OWNER cloudwash;
 ```
 
-2. Jalankan `database/schema.sql`.
-3. Jalankan `database/seed.sql` satu kali pada database yang masih kosong.
+2. Jalankan skema dan data contoh memakai user `cloudwash`:
+
+```
+psql -U cloudwash -d db_laundry_pbol -f database/schema.sql
+psql -U cloudwash -d db_laundry_pbol -f database/seed.sql
+```
+
+`seed.sql` hanya dijalankan satu kali pada database yang masih kosong.
 
 ## Konfigurasi koneksi
 
