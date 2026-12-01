@@ -33,7 +33,7 @@ import laundry.service.StatusService;
 import laundry.util.FormatUtil;
 import laundry.view.UIStyle;
 
-public class StatusPembayaranPanel extends JPanel {
+public class StatusPembayaranPanel extends JPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
     private static final int KOLOM_ID = 0;
     private static final int KOLOM_STATUS = 6;
@@ -113,7 +113,8 @@ public class StatusPembayaranPanel extends JPanel {
         return konten;
     }
 
-    private void muatUlang() {
+    @Override
+    public void muatUlang() {
         try {
             pesanan.clear();
             pesanan.addAll(laporanService.cariRiwayat(null, null, null, null));

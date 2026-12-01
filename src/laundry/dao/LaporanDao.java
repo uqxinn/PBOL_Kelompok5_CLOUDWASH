@@ -90,8 +90,9 @@ public class LaporanDao {
 
         sql.append(" ORDER BY p.tgl_masuk DESC, p.id DESC");
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps =
+        // Koneksi dipakai bersama, jadi tidak ikut ditutup di sini.
+        Connection conn = DatabaseConnection.getConnection();
+        try (PreparedStatement ps =
                      conn.prepareStatement(sql.toString())) {
 
             int index = 1;
@@ -163,8 +164,9 @@ public class LaporanDao {
             ORDER BY p.tgl_estimasi ASC, p.id ASC
             """;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
+        // Koneksi dipakai bersama, jadi tidak ikut ditutup di sini.
+        Connection conn = DatabaseConnection.getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
@@ -207,8 +209,9 @@ public class LaporanDao {
             ORDER BY tgl_bayar DESC
             """;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        // Koneksi dipakai bersama, jadi tidak ikut ditutup di sini.
+        Connection conn = DatabaseConnection.getConnection();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setDate(1, Date.valueOf(tanggalMulai));
             ps.setDate(2, Date.valueOf(tanggalSelesai));

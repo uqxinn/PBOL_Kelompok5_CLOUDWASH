@@ -77,16 +77,19 @@ public final class Main {
         LayananService layananService = new LayananService(layananDao);
         ParfumService parfumService = new ParfumService(
                 new ParfumDao(DatabaseConnection.getConnection()));
+        KategoriLayananService kategoriService = new KategoriLayananService(
+                new KategoriLayananDao(DatabaseConnection.getConnection()));
         mainFrame.pasangHalaman(MainFrame.Halaman.DASHBOARD, new DashboardPanel());
         mainFrame.pasangHalaman(
-                MainFrame.Halaman.KATEGORI_LAYANAN, new KategoriLayananPanel());
-        mainFrame.pasangHalaman(MainFrame.Halaman.PARFUM, new ParfumPanel());
+                MainFrame.Halaman.KATEGORI_LAYANAN,
+                new KategoriLayananPanel(kategoriService));
+        mainFrame.pasangHalaman(
+                MainFrame.Halaman.PARFUM, new ParfumPanel(parfumService));
         mainFrame.pasangHalaman(MainFrame.Halaman.PELANGGAN,
                 new PelangganPanel(pelangganService, mainFrame.getRole()));
         mainFrame.pasangHalaman(MainFrame.Halaman.LAYANAN,
                 new LayananPanel(layananService,
-                        new KategoriLayananService(new KategoriLayananDao(
-                                DatabaseConnection.getConnection()))));
+                        kategoriService));
         mainFrame.pasangHalaman(MainFrame.Halaman.PESANAN,
                 new PesananPanel(new PesananService(pesananDao, pelangganDao, layananDao),
                         pelangganService, parfumService, layananService, currentUserId,
@@ -96,9 +99,8 @@ public final class Main {
                         new StatusDao(DatabaseConnection.getConnection())),
                         new LaporanService(new LaporanDao())));
         LaporanService laporanService = new LaporanService(new LaporanDao());
-        KategoriLayananService kategoriService = new KategoriLayananService(
-                new KategoriLayananDao(DatabaseConnection.getConnection()));
         mainFrame.pasangHalaman(MainFrame.Halaman.LAPORAN,
                 new LaporanPanel(laporanService, kategoriService));
+        mainFrame.tampilkanHalaman(MainFrame.Halaman.DASHBOARD);
     }
 }

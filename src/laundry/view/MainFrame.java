@@ -23,6 +23,8 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
+import laundry.view.panel.PanelMuatUlang;
+
 public class MainFrame extends JFrame {
 
     private static final long serialVersionUID = 1L;
@@ -151,6 +153,10 @@ public class MainFrame extends JFrame {
         cardLayout.show(areaKonten, halaman.name());
         lblJudulHalaman.setText(halaman.getJudul());
         bangunMenuSidebar();
+        JComponent panel = daftarHalaman.get(halaman);
+        if (panel instanceof PanelMuatUlang) {
+            ((PanelMuatUlang) panel).muatUlang();
+        }
     }
 
     /** Mengganti aksi tombol Keluar. Bawaan: tutup jendela dan buka LoginFrame. */

@@ -25,7 +25,7 @@ import laundry.service.LayananService;
 import laundry.util.FormatUtil;
 import laundry.view.UIStyle;
 
-public class LayananPanel extends BaseMasterPanel {
+public class LayananPanel extends BaseMasterPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
     private static final String[] KOLOM = {"ID", "Nama", "Kategori", "Satuan", "Harga", "Durasi (hari)"};
     private final LayananService service;
@@ -43,7 +43,7 @@ public class LayananPanel extends BaseMasterPanel {
             public void removeUpdate(DocumentEvent e) { cari(); }
             public void changedUpdate(DocumentEvent e) { cari(); }
         });
-        segarkan();
+        muatUlang();
     }
 
     private void pasangPopupLayanan() {
@@ -71,7 +71,7 @@ public class LayananPanel extends BaseMasterPanel {
         if (JOptionPane.showConfirmDialog(this, "Hapus layanan \"" + item.getNama() + "\"?", "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         try { service.hapus(item.getId()); JOptionPane.showMessageDialog(this, "Layanan berhasil dihapus."); }
         catch (Exception e) { gagal(e); }
-        segarkan();
+        muatUlang();
     }
 
     private void simpan(Layanan lama) {
@@ -91,6 +91,7 @@ public class LayananPanel extends BaseMasterPanel {
         form.add(UIStyle.buatLabel("Harga (" + FormatUtil.formatRupiah(BigDecimal.ZERO) + ")")); form.add(harga);
         form.add(UIStyle.buatLabel("Durasi hari")); form.add(durasi);
         if (JOptionPane.showConfirmDialog(this, form, lama == null ? "Tambah Layanan" : "Ubah Layanan", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+        boolean berhasil = false;
         try {
             KategoriLayanan kat = (KategoriLayanan) pilihKategori.getSelectedItem();
             if (kat == null) throw new ValidasiException("Kategori layanan wajib dipilih.");
@@ -98,15 +99,18 @@ public class LayananPanel extends BaseMasterPanel {
                     (String) satuan.getSelectedItem(), new BigDecimal(harga.getText().trim()), (Integer) durasi.getValue());
             if (lama == null) service.tambah(data); else service.ubah(data);
             JOptionPane.showMessageDialog(this, lama == null ? "Layanan berhasil ditambahkan." : "Layanan berhasil diubah.");
+            berhasil = true;
         } catch (Exception e) { gagal(e); }
-        segarkan();
+        if (berhasil && lama == null) getFieldPencarian().setText("");
+        muatUlang();
     }
 
     private void cari() {
         if (memuat) return;
         try { isi(service.cari(getFieldPencarian().getText())); } catch (Exception e) { gagal(e); }
     }
-    private void segarkan() {
+    @Override
+    public void muatUlang() {
         try { kategori = kategoriService.ambilSemua(); isi(service.cari(getFieldPencarian().getText())); }
         catch (Exception e) { gagal(e); }
     }

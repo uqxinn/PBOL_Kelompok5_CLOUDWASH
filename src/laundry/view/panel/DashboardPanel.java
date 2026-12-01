@@ -7,6 +7,8 @@ import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
 import javax.swing.JLabel;
@@ -21,7 +23,7 @@ import laundry.dao.DashboardDao;
 import laundry.util.FormatUtil;
 import laundry.view.UIStyle;
 
-public class DashboardPanel extends JPanel {
+public class DashboardPanel extends JPanel implements PanelMuatUlang {
 
     private static final long serialVersionUID = 1L;
 
@@ -31,6 +33,13 @@ public class DashboardPanel extends JPanel {
     private final JLabel nilaiPendapatan = labelNilaiAwal();
     private final JLabel keteranganStatistik = UIStyle.buatLabelRedup(
             "Memuat statistik...");
+    private final JLabel keteranganPesanan = UIStyle.buatLabelRedup("Memuat pesanan...");
+    private final DefaultTableModel modelPesanan = new DefaultTableModel(
+            new String[] {"Kode Nota", "Pelanggan", "Layanan", "Status", "Total"}, 0) {
+        private static final long serialVersionUID = 1L;
+        @Override public boolean isCellEditable(int baris, int kolom) { return false; }
+    };
+    private final JTable tabelPesanan = new JTable(modelPesanan);
 
     public DashboardPanel() {
         super(new BorderLayout());
@@ -44,7 +53,6 @@ public class DashboardPanel extends JPanel {
         konten.add(buatTabelRingkasan(), BorderLayout.CENTER);
         add(konten, BorderLayout.CENTER);
 
-        muatStatistik();
     }
 
     private JPanel buatBagianAtas() {
@@ -91,79 +99,77 @@ public class DashboardPanel extends JPanel {
         JPanel kartu = UIStyle.buatKartu(new BorderLayout(0, 10));
         kartu.add(UIStyle.buatSubjudul("Pesanan Terbaru"), BorderLayout.NORTH);
 
-        String[] kolom = {"Kode Nota", "Pelanggan", "Layanan", "Status", "Total"};
-        Object[][] barisContoh = {
-            {"LDR-20261129-A1B2", "Andi Pratama", "Cuci Setrika Reguler",
-                "DITERIMA", FormatUtil.formatRupiah(new BigDecimal("27000"))},
-            {"LDR-20261129-C3D4", "Budi Santoso", "Cuci Bed Cover",
-                "DIPROSES", FormatUtil.formatRupiah(new BigDecimal("25000"))},
-            {"LDR-20261128-E5F6", "Siti Rahma", "Cuci Express",
-                "SELESAI", FormatUtil.formatRupiah(new BigDecimal("27000"))},
-            {"LDR-20261128-G7H8", "Nadia Putri", "Cuci Sepatu",
-                "DIAMBIL", FormatUtil.formatRupiah(new BigDecimal("60000"))}
-        };
-        DefaultTableModel model = new DefaultTableModel(barisContoh, kolom) {
-            private static final long serialVersionUID = 1L;
-
-            @Override
-            public boolean isCellEditable(int baris, int kolom) {
-                return false;
-            }
-        };
-
-        JTable tabel = new JTable(model);
-        JScrollPane scroll = UIStyle.buatScrollTabel(tabel);
+        JScrollPane scroll = UIStyle.buatScrollTabel(tabelPesanan);
         scroll.setPreferredSize(new Dimension(0, 220));
 
         JPanel isi = new JPanel(new BorderLayout(0, 8));
         isi.setOpaque(false);
-        isi.add(UIStyle.buatLabelRedup(
-                "Data contoh. DashboardService belum tersedia dan DashboardDao belum menyediakan daftar pesanan."),
-                BorderLayout.NORTH);
+        isi.add(keteranganPesanan, BorderLayout.NORTH);
         isi.add(scroll, BorderLayout.CENTER);
         kartu.add(isi, BorderLayout.CENTER);
         return kartu;
     }
 
-    private void muatStatistik() {
-        new SwingWorker<Ringkasan, Void>() {
+    @Override
+    public void muatUlang() {
+        new SwingWorker<DataDashboard, Void>() {
             @Override
-            protected Ringkasan doInBackground() throws SQLException {
+            protected DataDashboard doInBackground() throws SQLException {
                 DashboardDao dao = new DashboardDao();
                 LocalDate hariIni = LocalDate.now();
-                return new Ringkasan(
+                Ringkasan statistik = new Ringkasan(
                         dao.hitungPesananHariIni(hariIni),
                         dao.hitungAntrean(),
                         dao.hitungPesananSiapDiambil(),
                         dao.hitungPendapatanHariIni(hariIni));
+                return new DataDashboard(statistik, dao.ambilPesananTerbaru());
             }
 
             @Override
             protected void done() {
                 try {
-                    Ringkasan ringkasan = get();
+                    DataDashboard data = get();
+                    Ringkasan ringkasan = data.statistik;
                     nilaiPesananHariIni.setText(String.valueOf(ringkasan.pesananHariIni));
                     nilaiAntrean.setText(String.valueOf(ringkasan.antrean));
                     nilaiSiapDiambil.setText(String.valueOf(ringkasan.siapDiambil));
                     nilaiPendapatan.setText(FormatUtil.formatRupiah(ringkasan.pendapatan));
                     keteranganStatistik.setText("Diperbarui dari data dashboard hari ini.");
+                    modelPesanan.setRowCount(0);
+                    for (Map<String, Object> item : data.pesananTerbaru) {
+                        BigDecimal total = (BigDecimal) item.get("total");
+                        modelPesanan.addRow(new Object[] {
+                            item.get("kode_nota"), item.get("nama_pelanggan"),
+                            item.get("daftar_layanan"), item.get("status"),
+                            FormatUtil.formatRupiah(total)
+                        });
+                    }
+                    keteranganPesanan.setText(data.pesananTerbaru.isEmpty()
+                            ? "Belum ada pesanan di database."
+                            : "Pesanan terbaru dari database.");
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    tandaiStatistikTidakTersedia();
+                    tandaiTidakTersedia("Pemuatan dashboard dibatalkan.");
                 } catch (ExecutionException exception) {
-                    tandaiStatistikTidakTersedia();
+                    Throwable sebab = exception.getCause();
+                    tandaiTidakTersedia(sebab == null
+                            ? exception.getMessage() : sebab.getMessage());
                 }
             }
         }.execute();
     }
 
-    private void tandaiStatistikTidakTersedia() {
+    private void tandaiTidakTersedia(String sebab) {
+        String pesan = sebab == null || sebab.isBlank()
+                ? "Kesalahan database tidak diketahui."
+                : sebab;
         nilaiPesananHariIni.setText("—");
         nilaiAntrean.setText("—");
         nilaiSiapDiambil.setText("—");
         nilaiPendapatan.setText("—");
-        keteranganStatistik.setText(
-                "Statistik tidak tersedia. Periksa koneksi database.");
+        keteranganStatistik.setText("Dashboard gagal dimuat: " + pesan);
+        modelPesanan.setRowCount(0);
+        keteranganPesanan.setText("Dashboard gagal dimuat: " + pesan);
     }
 
     private static JLabel labelNilaiAwal() {
@@ -183,6 +189,17 @@ public class DashboardPanel extends JPanel {
             this.antrean = antrean;
             this.siapDiambil = siapDiambil;
             this.pendapatan = pendapatan;
+        }
+    }
+
+    private static final class DataDashboard {
+        private final Ringkasan statistik;
+        private final List<Map<String, Object>> pesananTerbaru;
+
+        private DataDashboard(Ringkasan statistik,
+                List<Map<String, Object>> pesananTerbaru) {
+            this.statistik = statistik;
+            this.pesananTerbaru = pesananTerbaru;
         }
     }
 }

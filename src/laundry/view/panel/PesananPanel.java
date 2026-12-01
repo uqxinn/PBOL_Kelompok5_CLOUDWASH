@@ -30,7 +30,7 @@ import laundry.service.PesananService;
 import laundry.util.FormatUtil;
 import laundry.view.UIStyle;
 
-public class PesananPanel extends JPanel {
+public class PesananPanel extends JPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
     private static final String[] KOLOM = {"Layanan", "Satuan", "Jumlah", "Harga Satuan", "Subtotal"};
     private final PesananService pesananService;
@@ -76,10 +76,16 @@ public class PesananPanel extends JPanel {
         isi.add(buatAreaTransaksi(), BorderLayout.CENTER);
         add(isi, BorderLayout.CENTER);
         infoTanggal.setText("Tanggal masuk: " + FormatUtil.formatTanggal(LocalDate.now()) + "  |  Petugas: " + namaPetugas);
-        muatPilihan();
-        pelanggan.addActionListener(event -> { perbaruiInfoPelanggan(); hitung(); });
-        layanan.addActionListener(event -> { aturSatuan(); hitung(); });
-        parfum.addActionListener(event -> hitung());
+        muatUlang();
+        pelanggan.addActionListener(event -> {
+            if (!memperbaruiPilihan) { perbaruiInfoPelanggan(); hitung(); }
+        });
+        layanan.addActionListener(event -> {
+            if (!memperbaruiPilihan) { aturSatuan(); hitung(); }
+        });
+        parfum.addActionListener(event -> {
+            if (!memperbaruiPilihan) hitung();
+        });
     }
 
     private JPanel buatPilihanUtama() {
@@ -130,13 +136,39 @@ public class PesananPanel extends JPanel {
         return kartu;
     }
 
-    private void muatPilihan() {
+    @Override
+    public void muatUlang() {
+        Pelanggan pelangganTerpilih = (Pelanggan) pelanggan.getSelectedItem();
+        Parfum parfumTerpilih = (Parfum) parfum.getSelectedItem();
+        Layanan layananTerpilih = (Layanan) layanan.getSelectedItem();
+        int idPelanggan = pelangganTerpilih == null ? -1 : pelangganTerpilih.getId();
+        int idParfum = parfumTerpilih == null ? -1 : parfumTerpilih.getId();
+        int idLayanan = layananTerpilih == null ? -1 : layananTerpilih.getId();
+        memperbaruiPilihan = true;
         try {
-            for (Pelanggan item : pelangganService.ambilSemua()) pelanggan.addItem(item);
-            for (Parfum item : parfumService.ambilSemua()) parfum.addItem(item);
-            for (Layanan item : layananService.ambilSemua()) layanan.addItem(item);
-            perbaruiInfoPelanggan(); aturSatuan();
-        } catch (Exception e) { tampilkanGagal(e); }
+            pelanggan.removeAllItems();
+            for (Pelanggan item : pelangganService.ambilSemua()) {
+                pelanggan.addItem(item);
+                if (item.getId() == idPelanggan) pelanggan.setSelectedItem(item);
+            }
+            parfum.removeAllItems();
+            for (Parfum item : parfumService.ambilSemua()) {
+                parfum.addItem(item);
+                if (item.getId() == idParfum) parfum.setSelectedItem(item);
+            }
+            layanan.removeAllItems();
+            for (Layanan item : layananService.ambilSemua()) {
+                layanan.addItem(item);
+                if (item.getId() == idLayanan) layanan.setSelectedItem(item);
+            }
+        } catch (Exception e) {
+            tampilkanGagal(e);
+        } finally {
+            memperbaruiPilihan = false;
+        }
+        perbaruiInfoPelanggan();
+        aturSatuan();
+        hitung();
     }
 
     private void perbaruiInfoPelanggan() {

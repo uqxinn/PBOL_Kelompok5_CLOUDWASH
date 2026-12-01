@@ -10,9 +10,9 @@ CLOUDWASH adalah aplikasi desktop sistem manajemen laundry berbasis Java Swing d
 | Skema 7 tabel dan data contoh | File SQL tersedia |
 | Backend Kategori Layanan, Parfum, Layanan, Pelanggan | Kode tersedia |
 | Backend pesanan, status, pembayaran, dashboard, laporan | Kode tersedia |
-| Halaman Dashboard | Angka ringkasan dari database; tabel pesanan terbaru masih data contoh |
-| Halaman Kategori Layanan dan Parfum | Masih data contoh, belum tersimpan ke database |
-| Halaman Pelanggan, Layanan, Pesanan, Status, Laporan | Belum tersedia |
+| Halaman Dashboard | Statistik dan pesanan terbaru dibaca dari database |
+| Halaman Kategori Layanan dan Parfum | Tambah, ubah, hapus, dan pencarian terhubung ke database |
+| Halaman Pelanggan, Layanan, Pesanan, Status, Laporan | Kode tersedia |
 
 ## Kebutuhan
 
@@ -89,3 +89,7 @@ Alur yang dituju: View -> Service -> DAO -> Database.
 | A3 | Indah Ayu Gemilang |251402087| Backend, Quality Assurance |
 | A4 | Jihan Fadhillah |251402098| Frontend, UI/UX |
 | A5 | Keizya Azalea Azka |251402131| Frontend |
+
+
+## Task Board Kelompok
+Link Task Board (Notion Public): https://heathered-impulse-596.notion.site/CLOUDWASH-S-BOARD-bdea665899a183c2b542818369a5babf
