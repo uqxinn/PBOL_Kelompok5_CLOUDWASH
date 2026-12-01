@@ -1,6 +1,7 @@
 package laundry.view.panel;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -32,6 +33,7 @@ import laundry.view.UIStyle;
 
 public class PesananPanel extends JPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
+    private static final int TINGGI_TABEL_DETAIL = 220;
     private static final String[] KOLOM = {"Layanan", "Satuan", "Jumlah", "Harga Satuan", "Subtotal"};
     private final PesananService pesananService;
     private final PelangganService pelangganService;
@@ -74,7 +76,11 @@ public class PesananPanel extends JPanel implements PanelMuatUlang {
         isi.setOpaque(false);
         isi.add(buatPilihanUtama(), BorderLayout.NORTH);
         isi.add(buatAreaTransaksi(), BorderLayout.CENTER);
-        add(isi, BorderLayout.CENTER);
+        JScrollPane gulirHalaman = new JScrollPane(isi);
+        gulirHalaman.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+        gulirHalaman.getViewport().setBackground(UIStyle.BACKGROUND);
+        gulirHalaman.getVerticalScrollBar().setUnitIncrement(UIStyle.JARAK);
+        add(gulirHalaman, BorderLayout.CENTER);
         infoTanggal.setText("Tanggal masuk: " + FormatUtil.formatTanggal(LocalDate.now()) + "  |  Petugas: " + namaPetugas);
         muatUlang();
         pelanggan.addActionListener(event -> {
@@ -113,6 +119,7 @@ public class PesananPanel extends JPanel implements PanelMuatUlang {
         tabel.getSelectionModel().addListSelectionListener(event ->
                 tombolHapusItem.setEnabled(!event.getValueIsAdjusting() && tabel.getSelectedRow() >= 0));
         JScrollPane scroll = UIStyle.buatScrollTabel(tabel);
+        scroll.setPreferredSize(new Dimension(0, TINGGI_TABEL_DETAIL));
         JPanel kartuTabel = UIStyle.buatKartu(new BorderLayout(0, UIStyle.JARAK));
         kartuTabel.add(UIStyle.buatSubjudul("Detail Item"), BorderLayout.NORTH); kartuTabel.add(scroll, BorderLayout.CENTER);
         JPanel bawah = new JPanel(new BorderLayout(UIStyle.JARAK, 0)); bawah.setOpaque(false);

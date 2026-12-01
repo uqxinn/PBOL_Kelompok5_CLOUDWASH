@@ -36,8 +36,8 @@ import laundry.model.KategoriLayanan;
 import laundry.model.StatusPesanan;
 import laundry.service.KategoriLayananService;
 import laundry.service.LaporanService;
-import laundry.util.CsvExporter;
 import laundry.util.FormatUtil;
+import laundry.util.PdfExporter;
 import laundry.view.UIStyle;
 
 public class LaporanPanel extends JPanel implements PanelMuatUlang {
@@ -117,7 +117,9 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
         JPanel hasil = UIStyle.buatKartu(new BorderLayout(0, UIStyle.JARAK));
         hasil.add(ringkasanRiwayat, BorderLayout.NORTH); hasil.add(UIStyle.buatScrollTabel(tabelRiwayat), BorderLayout.CENTER);
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT)); bawah.setOpaque(false);
-        bawah.add(tombol("Ekspor CSV", () -> ekspor("Riwayat Pesanan", tabelRiwayat)));
+        bawah.add(tombol("Ekspor PDF", () -> eksporPdf("Riwayat Pesanan", tabelRiwayat,
+                "Periode: " + FormatUtil.formatTanggal(tanggal(riwayatDari)) + " sampai "
+                        + FormatUtil.formatTanggal(tanggal(riwayatSampai)) + " | " + ringkasanRiwayat.getText())));
         hasil.add(bawah, BorderLayout.SOUTH);
         panel.add(filter, BorderLayout.NORTH); panel.add(hasil, BorderLayout.CENTER);
         return panel;
@@ -130,7 +132,8 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
         hasil.add(UIStyle.buatScrollTabel(tabelBelumDiambil), BorderLayout.CENTER);
         JPanel bawah = new JPanel(new FlowLayout(FlowLayout.RIGHT)); bawah.setOpaque(false);
         bawah.add(tombol("Muat Ulang", this::muatBelumDiambil));
-        bawah.add(tombol("Ekspor CSV", () -> ekspor("Pesanan Belum Diambil", tabelBelumDiambil)));
+        bawah.add(tombol("Ekspor PDF", () -> eksporPdf("Pesanan Belum Diambil", tabelBelumDiambil,
+                "Jumlah pesanan belum diambil: " + tabelBelumDiambil.getRowCount())));
         hasil.add(bawah, BorderLayout.SOUTH); panel.add(hasil, BorderLayout.CENTER);
         return panel;
     }
@@ -143,7 +146,9 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
         input.add(UIStyle.buatLabel("Tanggal bayar sampai")); input.add(omzetSampai);
         JPanel aksi = new JPanel(new GridLayout(0, 1, 0, UIStyle.JARAK / 2)); aksi.setOpaque(false);
         aksi.add(tombol("Tampilkan / Cari", this::cariOmzet));
-        aksi.add(tombol("Ekspor CSV", () -> ekspor("Omzet Harian", tabelOmzet)));
+        aksi.add(tombol("Ekspor PDF", () -> eksporPdf("Omzet Harian", tabelOmzet,
+                "Periode: " + FormatUtil.formatTanggal(tanggal(omzetDari)) + " sampai "
+                        + FormatUtil.formatTanggal(tanggal(omzetSampai)) + " | " + ringkasanOmzet.getText())));
         filter.add(input, BorderLayout.CENTER); filter.add(aksi, BorderLayout.EAST);
         JPanel hasil = UIStyle.buatKartu(new BorderLayout(0, UIStyle.JARAK));
         hasil.add(ringkasanOmzet, BorderLayout.NORTH); hasil.add(UIStyle.buatScrollTabel(tabelOmzet), BorderLayout.CENTER);
@@ -219,19 +224,19 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
         }
     }
 
-    private void ekspor(String namaLaporan, JTable tabel) {
+    private void eksporPdf(String namaLaporan, JTable tabel, String ringkasan) {
         if (tabel.getRowCount() == 0) {
             JOptionPane.showMessageDialog(this, "Tidak ada data untuk diekspor.", namaLaporan, JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         JFileChooser pemilih = new JFileChooser();
-        pemilih.setDialogTitle("Ekspor " + namaLaporan);
-        pemilih.setFileFilter(new FileNameExtensionFilter("CSV (*.csv)", "csv"));
-        pemilih.setSelectedFile(new File(namaLaporan.toLowerCase(java.util.Locale.ROOT).replace(' ', '_') + ".csv"));
+        pemilih.setDialogTitle("Ekspor " + namaLaporan + " ke PDF");
+        pemilih.setFileFilter(new FileNameExtensionFilter("PDF (*.pdf)", "pdf"));
+        pemilih.setSelectedFile(new File(namaLaporan.toLowerCase(java.util.Locale.ROOT).replace(' ', '_') + ".pdf"));
         if (pemilih.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
         File tujuan = pemilih.getSelectedFile();
-        if (!tujuan.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".csv")) {
-            tujuan = new File(tujuan.getParentFile(), tujuan.getName() + ".csv");
+        if (!tujuan.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pdf")) {
+            tujuan = new File(tujuan.getParentFile(), tujuan.getName() + ".pdf");
         }
         if (tujuan.exists() && JOptionPane.showConfirmDialog(this,
                 "File sudah ada. Timpa file tersebut?", "Konfirmasi", JOptionPane.YES_NO_OPTION)
@@ -243,10 +248,10 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
             for (int kolomIndeks = 0; kolomIndeks < tabel.getColumnCount(); kolomIndeks++)
                 data[baris][kolomIndeks] = tabel.getValueAt(baris, kolomIndeks);
         try {
-            CsvExporter.ekspor(kolom, data, tujuan);
+            PdfExporter.ekspor("Laporan " + namaLaporan, ringkasan, kolom, data, tujuan);
             JOptionPane.showMessageDialog(this, "Laporan berhasil diekspor ke:\n" + tujuan.getAbsolutePath(), namaLaporan, JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException exception) {
-            JOptionPane.showMessageDialog(this, "Ekspor gagal: " + exception.getMessage(), namaLaporan, JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Ekspor PDF gagal: " + exception.getMessage(), namaLaporan, JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -263,8 +268,8 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
                 JPopupMenu menu = new JPopupMenu();
                 JMenuItem salin = new JMenuItem("Salin Info Baris");
                 salin.addActionListener(aksi -> salinBaris(tabel));
-                JMenuItem ekspor = new JMenuItem("Ekspor CSV");
-                ekspor.addActionListener(aksi -> ekspor(namaLaporan, tabel));
+                JMenuItem ekspor = new JMenuItem("Ekspor PDF");
+                ekspor.addActionListener(aksi -> eksporPdf(namaLaporan, tabel, ringkasanUntuk(tabel)));
                 menu.add(salin);
                 menu.add(ekspor);
                 menu.show(tabel, event.getX(), event.getY());
@@ -287,6 +292,18 @@ public class LaporanPanel extends JPanel implements PanelMuatUlang {
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this, "Tidak dapat menyalin baris: " + exception.getMessage(), "Laporan", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private String ringkasanUntuk(JTable tabel) {
+        if (tabel == tabelRiwayat) {
+            return "Periode: " + FormatUtil.formatTanggal(tanggal(riwayatDari)) + " sampai "
+                    + FormatUtil.formatTanggal(tanggal(riwayatSampai)) + " | " + ringkasanRiwayat.getText();
+        }
+        if (tabel == tabelBelumDiambil) {
+            return "Jumlah pesanan belum diambil: " + tabelBelumDiambil.getRowCount();
+        }
+        return "Periode: " + FormatUtil.formatTanggal(tanggal(omzetDari)) + " sampai "
+                + FormatUtil.formatTanggal(tanggal(omzetSampai)) + " | " + ringkasanOmzet.getText();
     }
 
     private static javax.swing.JButton tombol(String teks, Runnable aksi) {

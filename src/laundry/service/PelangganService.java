@@ -2,6 +2,7 @@ package laundry.service;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Collections;
 
 import laundry.dao.PelangganDao;
 import laundry.exception.ValidasiException;
@@ -45,7 +46,18 @@ public class PelangganService {
     }
 
     public List<Pelanggan> cari(String kataKunci) throws SQLException {
-        return pelangganDao.cari(kataKunci == null ? "" : kataKunci.trim());
+        String teks = kataKunci == null ? "" : kataKunci.trim();
+        if (teks.matches("\\d+")) {
+            try {
+                Pelanggan pelanggan = pelangganDao.cariBerdasarkanId(Integer.parseInt(teks));
+                if (pelanggan != null) {
+                    return Collections.singletonList(pelanggan);
+                }
+            } catch (NumberFormatException exception) {
+                // Nomor yang terlalu panjang tetap dicari sebagai teks, misalnya nomor HP.
+            }
+        }
+        return pelangganDao.cari(teks);
     }
 
     private void validasi(Pelanggan pelanggan) throws ValidasiException {
