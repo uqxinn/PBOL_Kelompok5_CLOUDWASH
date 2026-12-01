@@ -1,10 +1,8 @@
-
 package laundry.dao;
-
-import laundry.config.DatabaseConnection;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -14,11 +12,42 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import laundry.config.DatabaseConnection;
+
 public class DashboardDao {
 
+    private static final String SQL_PESANAN_MASUK =
+            "SELECT COUNT(*) FROM pesanan"
+            + " WHERE tgl_masuk = ? AND status <> 'BATAL'";
+
+    private static final String SQL_ANTREAN =
+            "SELECT COUNT(*) FROM pesanan"
+            + " WHERE status IN ('DITERIMA', 'DIPROSES')";
+
+    private static final String SQL_SIAP_DIAMBIL =
+            "SELECT COUNT(*) FROM pesanan"
+            + " WHERE status = 'SELESAI'";
+
+    private static final String SQL_PENDAPATAN =
+            "SELECT COALESCE(SUM(total), 0) FROM pesanan"
+            + " WHERE status_bayar = 'LUNAS' AND tgl_bayar = ?";
+
+    private final Connection connection;
+
+    /** Memakai koneksi bersama dari DatabaseConnection. */
+    public DashboardDao() {
+        this(null);
+    }
+
+    /** Memungkinkan penggunaan koneksi khusus untuk pengujian. */
+    public DashboardDao(Connection connection) {
+        this.connection = connection;
+    }
+
+    /** 10 pesanan terbaru beserta daftar layanannya. */
     public List<Map<String, Object>> ambilPesananTerbaru() throws SQLException {
-        String namaDatabase = DatabaseConnection.getConnection()
-                .getMetaData().getDatabaseProductName();
+        Connection conn = koneksi();
+        String namaDatabase = conn.getMetaData().getDatabaseProductName();
         String ekspresiLayanan = "MySQL".equalsIgnoreCase(namaDatabase)
                 ? "GROUP_CONCAT(l.nama ORDER BY l.nama SEPARATOR ', ')"
                 : "STRING_AGG(l.nama, ', ' ORDER BY l.nama)";
@@ -35,7 +64,7 @@ public class DashboardDao {
             LIMIT 10
             """.formatted(ekspresiLayanan);
         List<Map<String, Object>> hasil = new ArrayList<>();
-        try (PreparedStatement ps = DatabaseConnection.getConnection().prepareStatement(sql);
+        try (PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 Map<String, Object> baris = new LinkedHashMap<>();
@@ -50,88 +79,53 @@ public class DashboardDao {
         return hasil;
     }
 
-    // Menghitung pesanan masuk pada tanggal tertentu
-    // Pesanan yang dibatalkan tidak ikut dihitung.
+    /** Pesanan masuk pada tanggal tertentu, tidak termasuk BATAL. */
     public int hitungPesananHariIni(LocalDate tanggal)
             throws SQLException {
-
-        String sql = """
-            SELECT COUNT(*)
-            FROM pesanan
-            WHERE tgl_masuk = ?
-            AND status <> 'BATAL'
-            """;
-
-        try (PreparedStatement ps =
-                     DatabaseConnection.getConnection()
-                             .prepareStatement(sql)) {
-
-            ps.setDate(1, java.sql.Date.valueOf(tanggal));
-
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
-        }
+        return ambilAngka(SQL_PESANAN_MASUK, tanggal).intValue();
     }
 
-    // Menghitung pesanan yang masih dalam antrean
+    public int hitungPesananHariIni() throws SQLException {
+        return hitungPesananHariIni(LocalDate.now());
+    }
+
+    /** Antrean pengerjaan: status DITERIMA dan DIPROSES. */
     public int hitungAntrean() throws SQLException {
-
-        String sql = """
-            SELECT COUNT(*)
-            FROM pesanan
-            WHERE status IN ('DITERIMA', 'DIPROSES')
-            """;
-
-        try (PreparedStatement ps =
-                     DatabaseConnection.getConnection()
-                             .prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            return rs.next() ? rs.getInt(1) : 0;
-        }
+        return ambilAngka(SQL_ANTREAN, null).intValue();
     }
 
-    // Menghitung pesanan yang siap diambil
-    public int hitungPesananSiapDiambil()
-            throws SQLException {
-
-        String sql = """
-            SELECT COUNT(*)
-            FROM pesanan
-            WHERE status = 'SELESAI'
-            """;
-
-        try (PreparedStatement ps =
-                     DatabaseConnection.getConnection()
-                             .prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-
-            return rs.next() ? rs.getInt(1) : 0;
-        }
+    /** Laundry siap diambil: status SELESAI. */
+    public int hitungPesananSiapDiambil() throws SQLException {
+        return ambilAngka(SQL_SIAP_DIAMBIL, null).intValue();
     }
 
-    // Menghitung pendapatan berdasarkan tanggal pembayaran
+    /** Pendapatan transaksi LUNAS berdasarkan tgl_bayar. */
     public BigDecimal hitungPendapatanHariIni(LocalDate tanggal)
             throws SQLException {
+        return ambilAngka(SQL_PENDAPATAN, tanggal);
+    }
 
-        String sql = """
-            SELECT COALESCE(SUM(total), 0)
-            FROM pesanan
-            WHERE status_bayar = 'LUNAS'
-            AND tgl_bayar = ?
-            """;
+    public BigDecimal hitungPendapatanHariIni() throws SQLException {
+        return hitungPendapatanHariIni(LocalDate.now());
+    }
 
-        try (PreparedStatement ps =
-                     DatabaseConnection.getConnection()
-                             .prepareStatement(sql)) {
-
-            ps.setDate(1, java.sql.Date.valueOf(tanggal));
+    private BigDecimal ambilAngka(String sql, LocalDate tanggal)
+            throws SQLException {
+        try (PreparedStatement ps = koneksi().prepareStatement(sql)) {
+            if (tanggal != null) {
+                ps.setDate(1, Date.valueOf(tanggal));
+            }
 
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getBigDecimal(1)
-                        : BigDecimal.ZERO;
+                return rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO;
             }
         }
     }
+
+    private Connection koneksi() throws SQLException {
+        return connection != null
+                ? connection
+                : DatabaseConnection.getConnection();
+    }
 }
+

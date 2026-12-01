@@ -1,4 +1,7 @@
 # CLOUDWASH Database Configuration (PostgreSQL)
+# Salin file ini menjadi db.properties lalu isi password lokal.
+# db.properties sudah masuk .gitignore - JANGAN di-commit.
+# User 'cloudwash' dibuat sesuai langkah di README.md.
 
 db.driver=org.postgresql.Driver
 db.url=jdbc:postgresql://localhost:5432/db_laundry_pbol
