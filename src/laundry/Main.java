@@ -58,10 +58,16 @@ public final class Main {
         return authService.login(username, password);
     }
 
-    private static void bukaJendelaUtama(User user) {
+    // SQLException diteruskan ke LoginFrame, yang menampilkan pesan galat.
+    private static void bukaJendelaUtama(User user) throws SQLException {
         MainFrame mainFrame =
                 new MainFrame(user.getNama(), String.valueOf(user.getRole()));
-        pasangSemuaHalaman(mainFrame, user.getId());
+        try {
+            pasangSemuaHalaman(mainFrame, user.getId());
+        } catch (SQLException exception) {
+            mainFrame.dispose();
+            throw exception;
+        }
         mainFrame.setAksiKeluar(() -> {
             mainFrame.dispose();
             tampilkanLogin();
@@ -69,7 +75,8 @@ public final class Main {
         mainFrame.setVisible(true);
     }
 
-    private static void pasangSemuaHalaman(MainFrame mainFrame, int currentUserId) {
+    private static void pasangSemuaHalaman(MainFrame mainFrame, int currentUserId)
+            throws SQLException {
         PelangganDao pelangganDao = new PelangganDao(DatabaseConnection.getConnection());
         LayananDao layananDao = new LayananDao(DatabaseConnection.getConnection());
         PesananDao pesananDao = new PesananDao(DatabaseConnection.getConnection());
