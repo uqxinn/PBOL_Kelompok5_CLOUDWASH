@@ -40,7 +40,7 @@ import laundry.util.CsvExporter;
 import laundry.util.FormatUtil;
 import laundry.view.UIStyle;
 
-public class LaporanPanel extends JPanel {
+public class LaporanPanel extends JPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
     private static final String SEMUA = "Semua";
     private static final String[] KOLOM_RIWAYAT = {"Kode Nota", "Tanggal Masuk", "Estimasi", "Pelanggan", "Petugas", "Layanan", "Status", "Pembayaran", "Subtotal", "Diskon", "Total"};
@@ -91,6 +91,11 @@ public class LaporanPanel extends JPanel {
         pasangMenuTabel(tabelBelumDiambil, "Pesanan Belum Diambil");
         pasangMenuTabel(tabelOmzet, "Omzet Harian");
 
+        muatUlang();
+    }
+
+    @Override
+    public void muatUlang() {
         muatKategori();
         cariRiwayat();
         muatBelumDiambil();
@@ -197,9 +202,21 @@ public class LaporanPanel extends JPanel {
     }
 
     private void muatKategori() {
+        Object sebelumnya = kategori.getSelectedItem();
+        Integer idSebelumnya = sebelumnya instanceof KategoriLayanan
+                ? ((KategoriLayanan) sebelumnya).getId() : null;
+        kategori.removeAllItems();
         kategori.addItem(SEMUA);
-        try { for (KategoriLayanan item : kategoriService.ambilSemua()) kategori.addItem(item); }
-        catch (Exception exception) { tampilkanError(exception); }
+        try {
+            for (KategoriLayanan item : kategoriService.ambilSemua()) {
+                kategori.addItem(item);
+                if (idSebelumnya != null && item.getId() == idSebelumnya) {
+                    kategori.setSelectedItem(item);
+                }
+            }
+        } catch (Exception exception) {
+            tampilkanError(exception);
+        }
     }
 
     private void ekspor(String namaLaporan, JTable tabel) {

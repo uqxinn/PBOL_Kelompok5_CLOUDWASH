@@ -1,168 +1,165 @@
 package laundry.view.panel;
 
-import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
 
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
+import laundry.exception.ValidasiException;
+import laundry.model.Parfum;
+import laundry.service.ParfumService;
 import laundry.view.UIStyle;
 
-public class ParfumPanel extends BaseMasterPanel {
+public class ParfumPanel extends BaseMasterPanel implements PanelMuatUlang {
 
     private static final long serialVersionUID = 1L;
+    private final ParfumService service;
+    private final List<Parfum> baris = new ArrayList<>();
+    private boolean memuat;
 
-    private final List<ParfumContoh> parfum = new ArrayList<>();
-    private int idBerikutnya = 1;
-
-    public ParfumPanel() {
+    public ParfumPanel(ParfumService service) {
         super("Parfum", "Kelola pilihan aroma untuk pesanan laundry.",
                 "ID", "Nama Parfum", "Keterangan");
+        this.service = service;
 
-        isiDataContoh();
-        JLabel catatan = UIStyle.buatLabelRedup(
-                "Mode contoh: perubahan hanya disimpan selama panel terbuka; backend parfum belum tersedia.");
-        catatan.setBorder(BorderFactory.createEmptyBorder(8, 2, 0, 2));
-        add(catatan, BorderLayout.SOUTH);
+        JPopupMenu menu = new JPopupMenu();
+        JMenuItem ubah = new JMenuItem("Ubah Data");
+        JMenuItem hapus = new JMenuItem("Hapus Data");
+        ubah.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) saatUbah(indeks);
+        });
+        hapus.addActionListener(event -> {
+            int indeks = barisTerpilih();
+            if (indeks >= 0) saatHapus(indeks);
+        });
+        menu.add(ubah);
+        menu.add(hapus);
+        pasangMenuKonteks(menu);
+        getFieldPencarian().getDocument().addDocumentListener(new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent event) { cari(); }
+            @Override public void removeUpdate(DocumentEvent event) { cari(); }
+            @Override public void changedUpdate(DocumentEvent event) { cari(); }
+        });
+        muatUlang();
     }
 
     @Override
     protected void saatTambah() {
-        ParfumContoh baru = tampilkanForm(null);
-        if (baru == null) {
-            return;
+        Parfum data = tampilkanForm(null);
+        if (data == null) return;
+        try {
+            service.tambah(data);
+            getFieldPencarian().setText("");
+            muatUlang();
+            JOptionPane.showMessageDialog(this, "Parfum berhasil ditambahkan.");
+        } catch (Exception exception) {
+            tampilkanGagal(exception);
         }
-        if (namaSudahAda(baru.nama, -1)) {
-            tampilkanPesan("Nama parfum sudah ada.", JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        baru.id = idBerikutnya++;
-        parfum.add(baru);
-        tambahKeTabel(baru);
     }
 
     @Override
     protected void saatUbah(int indeksBaris) {
-        if (!indeksValid(indeksBaris)) {
-            return;
+        if (!indeksValid(indeksBaris)) return;
+        Parfum lama = baris.get(indeksBaris);
+        Parfum perubahan = tampilkanForm(lama);
+        if (perubahan == null) return;
+        try {
+            service.ubah(perubahan);
+            muatUlang();
+            JOptionPane.showMessageDialog(this, "Parfum berhasil diubah.");
+        } catch (Exception exception) {
+            tampilkanGagal(exception);
         }
-        ParfumContoh lama = parfum.get(indeksBaris);
-        ParfumContoh perubahan = tampilkanForm(lama);
-        if (perubahan == null) {
-            return;
-        }
-        if (namaSudahAda(perubahan.nama, indeksBaris)) {
-            tampilkanPesan("Nama parfum sudah digunakan parfum lain.",
-                    JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        lama.nama = perubahan.nama;
-        lama.keterangan = perubahan.keterangan;
-        getModelTabel().setValueAt(lama.nama, indeksBaris, 1);
-        getModelTabel().setValueAt(lama.keterangan, indeksBaris, 2);
     }
 
     @Override
     protected void saatHapus(int indeksBaris) {
-        if (!indeksValid(indeksBaris)) {
-            return;
+        if (!indeksValid(indeksBaris)) return;
+        Parfum item = baris.get(indeksBaris);
+        if (JOptionPane.showConfirmDialog(this,
+                "Hapus parfum ‘" + item.getNama() + "’?",
+                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION)
+                != JOptionPane.YES_OPTION) return;
+        try {
+            service.hapus(item.getId());
+            muatUlang();
+            JOptionPane.showMessageDialog(this, "Parfum berhasil dihapus.");
+        } catch (Exception exception) {
+            tampilkanGagal(exception);
         }
-        ParfumContoh yangDipilih = parfum.get(indeksBaris);
-        int pilihan = JOptionPane.showConfirmDialog(this,
-                "Hapus parfum \"" + yangDipilih.nama + "\" dari data contoh?",
-                "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
-        if (pilihan == JOptionPane.YES_OPTION) {
-            parfum.remove(indeksBaris);
-            getModelTabel().removeRow(indeksBaris);
+    }
+
+    @Override
+    public void muatUlang() {
+        cari();
+    }
+
+    private void cari() {
+        if (memuat) return;
+        try {
+            isi(service.cari(getFieldPencarian().getText()));
+        } catch (Exception exception) {
+            tampilkanGagal(exception);
         }
     }
 
-    private void isiDataContoh() {
-        tambahDataContoh("Lavender", "Aroma lavender yang menenangkan");
-        tambahDataContoh("Rose", "Aroma bunga mawar");
-        tambahDataContoh("Ocean Fresh", "Aroma segar seperti lautan");
-        tambahDataContoh("Vanilla", "Aroma manis vanilla");
-        tambahDataContoh("Sakura", "Aroma bunga sakura");
-        tambahDataContoh("Lemon", "Aroma citrus yang segar");
-        tambahDataContoh("Green Tea", "Aroma teh hijau");
-    }
-
-    private void tambahDataContoh(String nama, String keterangan) {
-        ParfumContoh data = new ParfumContoh(idBerikutnya++, nama, keterangan);
-        parfum.add(data);
-        tambahKeTabel(data);
-    }
-
-    private void tambahKeTabel(ParfumContoh data) {
-        getModelTabel().addRow(new Object[] {data.id, data.nama, data.keterangan});
-    }
-
-    private ParfumContoh tampilkanForm(ParfumContoh dataAwal) {
-        JTextField txtNama = UIStyle.buatTextField(24);
-        JTextField txtKeterangan = UIStyle.buatTextField(24);
-        if (dataAwal != null) {
-            txtNama.setText(dataAwal.nama);
-            txtKeterangan.setText(dataAwal.keterangan);
+    private void isi(List<Parfum> data) {
+        memuat = true;
+        try {
+            baris.clear();
+            baris.addAll(data);
+            getModelTabel().setRowCount(0);
+            for (Parfum item : baris) {
+                getModelTabel().addRow(new Object[] {
+                    item.getId(), item.getNama(), item.getKeterangan()
+                });
+            }
+        } finally {
+            memuat = false;
         }
+    }
 
-        JPanel form = new JPanel(new GridLayout(0, 1, 0, 8));
+    private Parfum tampilkanForm(Parfum awal) {
+        JTextField nama = UIStyle.buatTextField(24);
+        JTextField keterangan = UIStyle.buatTextField(24);
+        if (awal != null) {
+            nama.setText(awal.getNama());
+            keterangan.setText(awal.getKeterangan());
+        }
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, UIStyle.JARAK / 2));
         form.setOpaque(false);
         form.add(UIStyle.buatLabel("Nama parfum"));
-        form.add(txtNama);
+        form.add(nama);
         form.add(UIStyle.buatLabel("Keterangan"));
-        form.add(txtKeterangan);
-
-        String judul = dataAwal == null ? "Tambah Parfum" : "Ubah Parfum";
-        int pilihan = JOptionPane.showConfirmDialog(this, form, judul,
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (pilihan != JOptionPane.OK_OPTION) {
+        form.add(keterangan);
+        String judul = awal == null ? "Tambah Parfum" : "Ubah Parfum";
+        if (JOptionPane.showConfirmDialog(this, form, judul, JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return null;
+        if (nama.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nama parfum wajib diisi.",
+                    "Validasi", JOptionPane.WARNING_MESSAGE);
             return null;
         }
-
-        String nama = txtNama.getText().trim();
-        if (nama.isEmpty()) {
-            tampilkanPesan("Nama parfum wajib diisi.", JOptionPane.WARNING_MESSAGE);
-            return null;
-        }
-        return new ParfumContoh(dataAwal == null ? 0 : dataAwal.id,
-                nama, txtKeterangan.getText().trim());
+        return new Parfum(awal == null ? 0 : awal.getId(),
+                nama.getText().trim(), keterangan.getText().trim());
     }
 
-    private boolean namaSudahAda(String nama, int indeksDikecualikan) {
-        for (int indeks = 0; indeks < parfum.size(); indeks++) {
-            if (indeks != indeksDikecualikan
-                    && parfum.get(indeks).nama.equalsIgnoreCase(nama)) {
-                return true;
-            }
-        }
-        return false;
+    private boolean indeksValid(int indeks) {
+        return indeks >= 0 && indeks < baris.size();
     }
 
-    private boolean indeksValid(int indeksBaris) {
-        return indeksBaris >= 0 && indeksBaris < parfum.size();
-    }
-
-    private void tampilkanPesan(String pesan, int tipe) {
-        JOptionPane.showMessageDialog(this, pesan, "Parfum", tipe);
-    }
-
-    private static final class ParfumContoh {
-        private int id;
-        private String nama;
-        private String keterangan;
-
-        private ParfumContoh(int id, String nama, String keterangan) {
-            this.id = id;
-            this.nama = nama;
-            this.keterangan = keterangan;
-        }
+    private void tampilkanGagal(Exception exception) {
+        String judul = exception instanceof ValidasiException
+                ? "Validasi parfum gagal" : "Parfum gagal";
+        JOptionPane.showMessageDialog(this, judul + ": " + exception.getMessage(),
+                "Parfum", JOptionPane.ERROR_MESSAGE);
     }
 }

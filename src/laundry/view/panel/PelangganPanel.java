@@ -19,7 +19,7 @@ import laundry.service.PelangganService;
 import laundry.view.MainFrame;
 import laundry.view.UIStyle;
 
-public class PelangganPanel extends BaseMasterPanel {
+public class PelangganPanel extends BaseMasterPanel implements PanelMuatUlang {
     private static final long serialVersionUID = 1L;
     private static final String[] KOLOM = {"ID", "Nama", "No. HP", "Alamat", "Member"};
     private final PelangganService service;
@@ -99,11 +99,14 @@ public class PelangganPanel extends BaseMasterPanel {
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
         Pelanggan data = new Pelanggan(lama == null ? 0 : lama.getId(), nama.getText().trim(),
                 hp.getText().trim(), alamat.getText().trim(), admin ? member.isSelected() : lama != null && lama.isMember());
+        boolean berhasil = false;
         try {
             if (lama == null) service.tambah(data); else service.ubah(data);
             JOptionPane.showMessageDialog(this, lama == null ? "Pelanggan berhasil ditambahkan." : "Pelanggan berhasil diubah.");
+            berhasil = true;
         } catch (Exception e) { gagal(e); }
-        segarkan();
+        if (berhasil && lama == null) getFieldPencarian().setText("");
+        muatUlang();
     }
 
     private void cari() {
@@ -112,9 +115,14 @@ public class PelangganPanel extends BaseMasterPanel {
         catch (Exception e) { gagal(e); }
     }
 
-    private void segarkan() {
+    @Override
+    public void muatUlang() {
         try { isi(service.cari(getFieldPencarian().getText())); }
         catch (Exception e) { gagal(e); }
+    }
+
+    private void segarkan() {
+        muatUlang();
     }
 
     private void isi(List<Pelanggan> data) {
